@@ -595,8 +595,8 @@
     <input type="password" id="apiKeyInput" placeholder="sk-ant-...">
     <label>모델</label>
     <select id="modelInput">
-      <option value="claude-haiku-4-5">claude-haiku-4-5 (빠름, 기본)</option>
-      <option value="claude-sonnet-4-5">claude-sonnet-4-5 (정확도 우선)</option>
+      <option value="claude-haiku-5-5">claude-haiku-5-5 (빠름, 기본)</option>
+      <option value="claude-sonnet-5-5">claude-sonnet-5-5 (정확도 우선)</option>
     </select>
     <p class="modal-note">API 키는 이 기기의 브라우저(localStorage)에만 저장되고, 서버 없이 브라우저에서 바로 Anthropic API로 전송됩니다.</p>
     <div class="modal-buttons">
@@ -647,9 +647,21 @@
 // re-deployed by manually re-uploading this file to GitHub Pages (no git/CI),
 // so "I uploaded it but nothing changed" is usually a stale-file mix-up
 // rather than a real bug, and this tag makes that checkable at a glance.
-const APP_VERSION = '2026-09-09-28';
+const APP_VERSION = '2026-12-17-30';
 let apiKey = localStorage.getItem('toteApiKey') || '';
-let model = localStorage.getItem('toteModel') || 'claude-haiku-4-5';
+// 모델 이름 이전(migration): 예전에 쓰던 claude-haiku-4-5 / claude-sonnet-4-5는
+// 안스로픽이 서비스 종료(retire)했을 수 있다. 이 기기의 localStorage에 그
+// 예전 값이 그대로 남아있으면(설정 화면을 새로 열어 저장하기 전까지는 계속
+// 남아있음) 자동으로 최신 모델 이름으로 바꿔서 API 호출이 계속되게 한다.
+const RETIRED_MODEL_MAP = {
+  'claude-haiku-4-5': 'claude-haiku-5-5',
+  'claude-sonnet-4-5': 'claude-sonnet-5-5'
+};
+let model = localStorage.getItem('toteModel') || 'claude-haiku-5-5';
+if (RETIRED_MODEL_MAP[model]) {
+  model = RETIRED_MODEL_MAP[model];
+  localStorage.setItem('toteModel', model);
+}
 
 let listRows = [];     // {id, tote, center, vehicle, qty, name, ct}
 let products = [];     // {id, tote, sku, name}
@@ -1107,6 +1119,7 @@ TOTE=<토트 바코드 값>||SKU=<스큐 값>||NAME=<상품명 값>
 - "LPN" 라벨이나 "무게" 라벨에 적힌 값은 절대 출력하지 마라.
 - 표에 "수량", "QTY", "From FC", "컨테이너 바코드", "차량번호" 같은 다른 컬럼이 있어도 전부 무시해라 — 토트 바코드와 상품명(그리고 있다면 스큐)만 사용한다.
 - (C)의 경우 맨 위 지역명, 2D 바코드, "일반"/수량 표시(예: 2 BOX), 맨 아래 센터명·보관 조건은 전부 무시해라 — TOTE/SKU/NAME 세 값만 사용한다.
+- (C)의 TOTE 코드는 항상 "GC-XXXXX-NNN-D" 형식이며, 맨 끝에는 반드시 하이픈과 숫자 한 자리(D)가 붙고 그 값은 항상 "1" 아니면 "2" 둘 중 하나다 — 이 마지막 "-1"/"-2" 부분이 없는 경우는 절대 없다. 사진에서 이 마지막 글자가 잘리거나 흐릿하거나 각도 때문에 애매하게 보이더라도, 그 글자를 아예 빼고 "GC-GP429-466"처럼 앞부분만 적지 마라 — 반드시 보이는 획의 모양을 보고 "1"과 "2" 중 더 비슷하게 생긴 쪽으로 판단해서 끝까지 채워 적어라 (세로획 하나에 가까우면 1, 위아래로 굽은 획이면 2). 이 마지막 한 자리만큼은 "X"로도 적지 말고 반드시 "1" 또는 "2" 중 하나로 확정해서 출력해라.
 - 위 항목 중 화면/라벨에서 찾을 수 없는 값이 있으면 그 자리에 정확히 "X"라고만 적어라.`;
 
 const CHAMBER_PROMPT = `다음 이미지는 냉동/냉장 창고의 챔버(구역) 배치도 사진이다.
